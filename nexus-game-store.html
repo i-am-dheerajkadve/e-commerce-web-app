@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS — Game Store</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --bg2: #111318;
+    --bg3: #181b22;
+    --bg4: #1e2230;
+    --surface: #242838;
+    --surface2: #2d3348;
+    --accent: #6c63ff;
+    --accent2: #9d96ff;
+    --accent3: #4a42d4;
+    --gold: #f5a623;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #e8eaf6;
+    --text2: #9ba3c4;
+    --text3: #5a6280;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(108,99,255,0.3);
+    --radius: 12px;
+    --radius2: 8px;
+    --shadow: 0 8px 32px rgba(0,0,0,0.5);
+    --shadow2: 0 2px 12px rgba(0,0,0,0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent3); }
+  button { cursor: pointer; border: none; outline: none; font-family: inherit; }
+  input { outline: none; font-family: inherit; }
+  a { text-decoration: none; color: inherit; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .badge-purple { background: rgba(108,99,255,0.2); color: var(--accent2); border: 1px solid rgba(108,99,255,0.3); }
+  .badge-gold { background: rgba(245,166,35,0.15); color: var(--gold); border: 1px solid rgba(245,166,35,0.3); }
+  .badge-green { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .badge-red { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .badge-gray { background: rgba(255,255,255,0.07); color: var(--text2); border: 1px solid var(--border); }
+  .star { color: var(--gold); font-size: 13px; }
+  .price-tag { color: var(--green); font-weight: 700; }
+  .mrp { color: var(--text3); text-decoration: line-through; font-size: 12px; }
+  .shimmer {
+    background: linear-gradient(90deg, var(--bg3) 25%, var(--surface) 50%, var(--bg3) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes slideIn { from{transform:translateX(100%)} to{transform:translateX(0)} }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .fade-in { animation: fadeIn 0.4s ease forwards; }
+  .notification {
+    position: fixed; top: 80px; right: 20px; z-index: 9999;
+    background: var(--surface); border: 1px solid var(--border2);
+    padding: 12px 18px; border-radius: var(--radius2);
+    font-size: 13px; color: var(--text);
+    box-shadow: var(--shadow); animation: fadeIn 0.3s ease;
+    display: flex; align-items: center; gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+/* ═══════════════════════════════════════
+   TIER 1 — DATA LAYER
+   Game database, user data, constants
+═══════════════════════════════════════ */
+const GAMES_DB = [
+  {
+    id: 1, title: "Cyber Nexus 2099", genre: ["Action", "RPG"], platform: ["PC", "PS5", "Xbox"],
+    mrp: 5999, price: 3999, discount: 33, rating: 4.8, reviews: 24512,
+    players: "Single/Multi", size: "82 GB", release: "2024-03-15", developer: "NeonForge Studios",
+    publisher: "Nexus Interactive", esrb: "M", languages: ["English", "Hindi", "Japanese"],
+    tags: ["Cyberpunk", "Open World", "RPG", "Story Rich"], featured: true,
+    description: "Dive into a sprawling neon-lit metropolis in 2099. Hack corporations, forge alliances, and unravel a conspiracy that threatens human consciousness. 200+ hours of story content across multiple branching narratives.",
+    specs: { os: "Windows 10/11", cpu: "Intel i7-9700K", ram: "16 GB", gpu: "RTX 3070", storage: "82 GB SSD" },
+    color1: "#6c63ff", color2: "#0a0b1e", icon: "⚡",
+    screenshots: 8, achievements: 150, dlcs: 4
+  },
+  {
+    id: 2, title: "Shadow Realm Chronicles", genre: ["Action", "Adventure"], platform: ["PC", "PS5"],
+    mrp: 4999, price: 2999, discount: 40, rating: 4.6, reviews: 18203,
+    players: "Single Player", size: "65 GB", release: "2024-01-20", developer: "DarkMoon Games",
+    publisher: "Eclipse Publishing", esrb: "T", languages: ["English", "French", "German"],
+    tags: ["Dark Fantasy", "Combat", "Story Rich", "Atmospheric"], featured: true,
+    description: "An epic dark fantasy journey where you wield ancient magic to battle shadow demons across 15 unique realms. With over 50 boss fights and a deeply emotional narrative, this is the defining RPG of the decade.",
+    specs: { os: "Windows 10/11", cpu: "Intel i5-10600K", ram: "12 GB", gpu: "RTX 2070", storage: "65 GB SSD" },
+    color1: "#9d2a6b", color2: "#0d0518", icon: "🌑",
+    screenshots: 12, achievements: 80, dlcs: 2
+  },
+  {
+    id: 3, title: "Stellar Odyssey VR", genre: ["Simulation", "Adventure"], platform: ["PC", "VR"],
+    mrp: 3499, price: 3499, discount: 0, rating: 4.9, reviews: 9871,
+    players: "Single/Co-op", size: "45 GB", release: "2024-06-10", developer: "Orbital Pixels",
+    publisher: "StarPort Games", esrb: "E", languages: ["English", "Spanish"],
+    tags: ["Space", "VR", "Exploration", "Relaxing"],
+    description: "Explore 500 procedurally generated star systems in full VR. Build space stations, discover alien life, and trade across the galaxy. The most immersive space simulation ever created.",
+    specs: { os: "Windows 10/11", cpu: "Intel i7-10700", ram: "16 GB", gpu: "RTX 3080", storage: "45 GB SSD" },
+    color1: "#1e8fff", color2: "#030c1a", icon: "🚀",
+    screenshots: 10, achievements: 60, dlcs: 1
+  },
+  {
+    id: 4, title: "Iron Forge: Dominion", genre: ["Strategy", "RTS"], platform: ["PC"],
+    mrp: 2999, price: 1499, discount: 50, rating: 4.5, reviews: 31005,
+    players: "Multi Player", size: "28 GB", release: "2023-11-05", developer: "Titanworks",
+    publisher: "Grand Strategy Co.", esrb: "T", languages: ["English", "Russian", "Chinese"],
+    tags: ["RTS", "War", "Multiplayer", "Base Building"],
+    description: "Command armies across 120 campaign missions and conquer rivals in 64-player online battles. Build the ultimate military empire across 8 unique factions with distinct units and tech trees.",
+    specs: { os: "Windows 10/11", cpu: "Intel i5-8600", ram: "8 GB", gpu: "GTX 1660", storage: "28 GB SSD" },
+    color1: "#d4860a", color2: "#120800", icon: "⚔️",
+    screenshots: 9, achievements: 120, dlcs: 6
+  },
+  {
+    id: 5, title: "Prism Kart Turbo", genre: ["Racing", "Sports"], platform: ["PC", "PS5", "Xbox", "Switch"],
+    mrp: 1999, price: 1299, discount: 35, rating: 4.7, reviews: 45200,
+    players: "Single/Multi", size: "18 GB", release: "2024-04-01", developer: "SpeedLab",
+    publisher: "Prism Entertainment", esrb: "E", languages: ["English", "Hindi", "French", "Spanish"],
+    tags: ["Racing", "Multiplayer", "Fun", "Colorful"],
+    description: "Blast through 64 vibrant tracks with wild power-ups and insane drift mechanics. Supports 16-player online lobbies and 4-player local co-op. The most fun you'll have with a controller this year.",
+    specs: { os: "Windows 8.1+", cpu: "Intel i3-6100", ram: "4 GB", gpu: "GTX 960", storage: "18 GB" },
+    color1: "#ff4d9e", color2: "#0f0018", icon: "🏎️",
+    screenshots: 6, achievements: 45, dlcs: 3
+  },
+  {
+    id: 6, title: "Depths Unknown", genre: ["Horror", "Survival"], platform: ["PC", "PS5"],
+    mrp: 2499, price: 1799, discount: 28, rating: 4.4, reviews: 12380,
+    players: "Single Player", size: "52 GB", release: "2024-02-14", developer: "Abyss Collective",
+    publisher: "Terror Peak", esrb: "M", languages: ["English", "Japanese"],
+    tags: ["Horror", "Survival", "Atmospheric", "Underwater"],
+    description: "Descend into a collapsed underwater research facility where something ancient and terrifying has awakened. With procedurally generated encounters and permadeath mechanics, no two runs are the same.",
+    specs: { os: "Windows 10/11", cpu: "Intel i5-9600K", ram: "16 GB", gpu: "RTX 2060", storage: "52 GB SSD" },
+    color1: "#00b4b4", color2: "#000d0d", icon: "🦑",
+    screenshots: 7, achievements: 35, dlcs: 0
+  },
+  {
+    id: 7, title: "Zenith Arena", genre: ["Fighting", "Action"], platform: ["PC", "PS5", "Xbox"],
+    mrp: 3299, price: 2499, discount: 24, rating: 4.6, reviews: 28750,
+    players: "Single/Multi", size: "35 GB", release: "2023-09-22", developer: "Vortex Combat Labs",
+    publisher: "Arena Global", esrb: "T", languages: ["English", "Korean", "Japanese", "Spanish"],
+    tags: ["Fighting", "Competitive", "Online", "Characters"],
+    description: "Face off in blazing 3v3 team battles with 80 playable characters, each with unique combo strings and super moves. The competitive scene is thriving with monthly global tournaments.",
+    specs: { os: "Windows 10/11", cpu: "Intel i5-8400", ram: "8 GB", gpu: "GTX 1070", storage: "35 GB SSD" },
+    color1: "#ff6b35", color2: "#0f0400", icon: "🥊",
+    screenshots: 11, achievements: 90, dlcs: 8
+  },
+  {
+    id: 8, title: "Phantom Protocol", genre: ["Stealth", "Action"], platform: ["PC", "Xbox"],
+    mrp: 4299, price: 2599, discount: 40, rating: 4.3, reviews: 9204,
+    players: "Single Player", size: "42 GB", release: "2024-05-08", developer: "Ghost Division",
+    publisher: "Covert Works", esrb: "M", languages: ["English", "French", "German", "Russian"],
+    tags: ["Stealth", "Tactical", "Spy", "Story Rich"],
+    description: "A globe-trotting espionage thriller where every choice has consequences. Use gadgets, disguises, and social engineering to infiltrate 12 high-security locations. Your approach defines the outcome.",
+    specs: { os: "Windows 10/11", cpu: "Intel i7-8700K", ram: "12 GB", gpu: "RTX 2060", storage: "42 GB SSD" },
+    color1: "#45a840", color2: "#010f01", icon: "🕵️",
+    screenshots: 8, achievements: 65, dlcs: 1
+  },
+  {
+    id: 9, title: "Pixel Kingdoms", genre: ["RPG", "Indie"], platform: ["PC", "Switch"],
+    mrp: 999, price: 599, discount: 40, rating: 4.8, reviews: 76200,
+    players: "Single/Multi", size: "2 GB", release: "2023-07-14", developer: "PixelCraft",
+    publisher: "Indie Heart", esrb: "E", languages: ["English", "Hindi"],
+    tags: ["Pixel Art", "RPG", "Charming", "Farming", "Exploration"],
+    description: "Build your dream kingdom from scratch in this charming pixel-art RPG. Farm, craft, dungeon-dive, and befriend 40 unique villagers. With 300+ hours of content, this indie gem never stops giving.",
+    specs: { os: "Windows 7+", cpu: "Intel i3-4000", ram: "4 GB", gpu: "GTX 750", storage: "2 GB" },
+    color1: "#7ec85a", color2: "#041200", icon: "🌾",
+    screenshots: 14, achievements: 200, dlcs: 5
+  },
+  {
+    id: 10, title: "Nova Strike: Reborn", genre: ["Shooter", "Action"], platform: ["PC", "PS5", "Xbox"],
+    mrp: 4999, price: 4999, discount: 0, rating: 4.5, reviews: 52100,
+    players: "Multi Player", size: "95 GB", release: "2024-07-01", developer: "BlastCore Studios",
+    publisher: "Nexus Interactive", esrb: "M", languages: ["English", "French", "Spanish", "Hindi"],
+    tags: ["FPS", "Competitive", "Online", "Battle Royale"],
+    description: "The next evolution in competitive first-person shooters. 150-player battle royale, 5v5 ranked matches, and a co-op zombie horde mode. Cross-play across all platforms with anti-cheat technology.",
+    specs: { os: "Windows 10/11", cpu: "Intel i7-10700K", ram: "16 GB", gpu: "RTX 3070", storage: "95 GB NVMe" },
+    color1: "#e03030", color2: "#0f0000", icon: "🎯",
+    screenshots: 15, achievements: 100, dlcs: 2
+  },
+  {
+    id: 11, title: "ArcWorld Builder", genre: ["Simulation", "Sandbox"], platform: ["PC"],
+    mrp: 1799, price: 1199, discount: 33, rating: 4.7, reviews: 38900,
+    players: "Single/Multi", size: "8 GB", release: "2023-12-01", developer: "Construct Labs",
+    publisher: "Creative Space", esrb: "E", languages: ["English"],
+    tags: ["Sandbox", "Creative", "Building", "Relaxing", "Multiplayer"],
+    description: "Unlimited creative potential in a fully physics-simulated world. Build anything from a tiny cottage to an entire civilization. With mod support and weekly challenges, ArcWorld keeps growing.",
+    specs: { os: "Windows 10/11", cpu: "Intel i5-8500", ram: "8 GB", gpu: "GTX 1060", storage: "8 GB" },
+    color1: "#f5a623", color2: "#0f0800", icon: "🏗️",
+    screenshots: 20, achievements: 75, dlcs: 0
+  },
+  {
+    id: 12, title: "Eternal Drift", genre: ["Racing", "Sports"], platform: ["PC", "PS5"],
+    mrp: 3299, price: 2299, discount: 30, rating: 4.4, reviews: 15600,
+    players: "Single/Multi", size: "55 GB", release: "2024-03-28", developer: "RevLine Studio",
+    publisher: "Drift Republic", esrb: "E10+", languages: ["English", "Japanese", "Korean"],
+    tags: ["Racing", "Cars", "Realistic", "Online"],
+    description: "Hyper-realistic drifting simulator with 300 licensed cars and 40 real-world tracks. Photo mode, livery editor, and a 100-season career mode. The definitive racing game of this generation.",
+    specs: { os: "Windows 10/11", cpu: "Intel i7-9700", ram: "16 GB", gpu: "RTX 3060", storage: "55 GB SSD" },
+    color1: "#c0392b", color2: "#0e0000", icon: "🚗",
+    screenshots: 18, achievements: 55, dlcs: 3
+  }
+];
+
+const GENRES = ["All", "Action", "RPG", "Adventure", "Strategy", "Racing", "Horror", "Fighting", "Shooter", "Simulation", "Indie", "Sports", "Stealth", "Sandbox"];
+const PLATFORMS = ["All", "PC", "PS5", "Xbox", "Switch", "VR"];
+const SORT_OPTIONS = ["Featured", "Price: Low to High", "Price: High to Low", "Rating", "Newest", "Discount"];
+const BANNERS = GAMES_DB.filter(g => g.featured);
+
+/* ═══════════════════════════════════════
+   TIER 2 — BUSINESS LOGIC LAYER
+   Cart, wishlist, search, filter, sort
+═══════════════════════════════════════ */
+function useGameStore() {
+  const [cart, setCart] = React.useState([]);
+  const [wishlist, setWishlist] = React.useState([1, 9]);
+  const [search, setSearch] = React.useState("");
+  const [genre, setGenre] = React.useState("All");
+  const [platform, setPlatform] = React.useState("All");
+  const [sort, setSort] = React.useState("Featured");
+  const [page, setPage] = React.useState("store");
+  const [selectedGame, setSelectedGame] = React.useState(null);
+  const [cartOpen, setCartOpen] = React.useState(false);
+  const [notif, setNotif] = React.useState(null);
+  const [bannerIdx, setBannerIdx] = React.useState(0);
+
+  const showNotif = (msg, type = "success") => {
+    setNotif({ msg, type });
+    setTimeout(() => setNotif(null), 2500);
+  };
+
+  const addToCart = (game) => {
+    if (cart.find(c => c.id === game.id)) {
+      showNotif("Already in your cart!", "info");
+      return;
+    }
+    setCart(prev => [...prev, { ...game, qty: 1 }]);
+    showNotif(`${game.title} added to cart! 🛒`);
+  };
+
+  const removeFromCart = (id) => setCart(prev => prev.filter(c => c.id !== id));
+
+  const toggleWishlist = (id) => {
+    if (wishlist.includes(id)) {
+      setWishlist(prev => prev.filter(w => w !== id));
+      showNotif("Removed from wishlist");
+    } else {
+      setWishlist(prev => [...prev, id]);
+      showNotif("Added to wishlist! ❤️");
+    }
+  };
+
+  const cartTotal = cart.reduce((acc, g) => acc + g.price, 0);
+  const cartMRP = cart.reduce((acc, g) => acc + g.mrp, 0);
+  const cartSavings = cartMRP - cartTotal;
+
+  const filteredGames = React.useMemo(() => {
+    let games = [...GAMES_DB];
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      games = games.filter(g =>
+        g.title.toLowerCase().includes(q) ||
+        g.genre.some(gn => gn.toLowerCase().includes(q)) ||
+        g.tags.some(t => t.toLowerCase().includes(q)) ||
+        g.developer.toLowerCase().includes(q)
+      );
+    }
+    if (genre !== "All") games = games.filter(g => g.genre.includes(genre));
+    if (platform !== "All") games = games.filter(g => g.platform.includes(platform));
+    switch (sort) {
+      case "Price: Low to High": games.sort((a, b) => a.price - b.price); break;
+      case "Price: High to Low": games.sort((a, b) => b.price - a.price); break;
+      case "Rating": games.sort((a, b) => b.rating - a.rating); break;
+      case "Discount": games.sort((a, b) => b.discount - a.discount); break;
+      case "Newest": games.sort((a, b) => new Date(b.release) - new Date(a.release)); break;
+      default: games.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0)); break;
+    }
+    return games;
+  }, [search, genre, platform, sort]);
+
+  React.useEffect(() => {
+    const t = setInterval(() => setBannerIdx(i => (i + 1) % BANNERS.length), 5000);
+    return () => clearInterval(t);
+  }, []);
+
+  return {
+    cart, wishlist, search, setSearch, genre, setGenre, platform, setPlatform,
+    sort, setSort, page, setPage, selectedGame, setSelectedGame, cartOpen, setCartOpen,
+    notif, addToCart, removeFromCart, toggleWishlist, cartTotal, cartMRP, cartSavings,
+    filteredGames, bannerIdx, setBannerIdx
+  };
+}
+
+/* ═══════════════════════════════════════
+   TIER 3 — PRESENTATION LAYER
+   React Components, UI, Layouts
+═══════════════════════════════════════ */
+
+// ── Poster Component ──
+function GamePoster({ game, size = "md" }) {
+  const h = size === "lg" ? 260 : size === "sm" ? 120 : 180;
+  return (
+    <div style={{
+      width: "100%", height: h, borderRadius: size === "lg" ? "12px 12px 0 0" : "10px 10px 0 0",
+      background: `linear-gradient(135deg, ${game.color2} 0%, ${game.color1}55 50%, ${game.color2} 100%)`,
+      display: "flex", alignItems: "center", justifyContent: "center",
+      position: "relative", overflow: "hidden", flexShrink: 0
+    }}>
+      <div style={{
+        position: "absolute", inset: 0,
+        background: `radial-gradient(circle at 30% 30%, ${game.color1}88, transparent 60%)`,
+      }} />
+      <div style={{
+        position: "absolute", bottom: 0, left: 0, right: 0, height: "50%",
+        background: `linear-gradient(to top, ${game.color2}ff, transparent)`
+      }} />
+      <div style={{
+        fontSize: size === "lg" ? 72 : size === "sm" ? 40 : 56,
+        position: "relative", zIndex: 1, filter: "drop-shadow(0 4px 20px rgba(0,0,0,0.5))"
+      }}>{game.icon}</div>
+      <div style={{
+        position: "absolute", top: 8, left: 8, display: "flex", gap: 4
+      }}>
+        {game.discount > 0 && (
+          <span className="badge badge-green" style={{ fontSize: 10 }}>-{game.discount}%</span>
+        )}
+        {game.featured && (
+          <span className="badge badge-gold" style={{ fontSize: 10 }}>Featured</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Stars ──
+function Stars({ rating }) {
+  return (
+    <span style={{ display: "flex", alignItems: "center", gap: 2 }}>
+      {[1,2,3,4,5].map(i => (
+        <span key={i} className="star" style={{ opacity: rating >= i ? 1 : rating >= i - 0.5 ? 0.5 : 0.2 }}>★</span>
+      ))}
+      <span style={{ fontSize: 12, color: "var(--text2)", marginLeft: 4 }}>{rating}</span>
+    </span>
+  );
+}
+
+// ── Game Card ──
+function GameCard({ game, onAdd, onSelect, wishlisted, onWishlist }) {
+  return (
+    <div className="fade-in" style={{
+      background: "var(--bg3)", border: "1px solid var(--border)",
+      borderRadius: "var(--radius)", overflow: "hidden", cursor: "pointer",
+      transition: "transform 0.2s, border-color 0.2s, box-shadow 0.2s",
+    }}
+      onMouseEnter={e => {
+        e.currentTarget.style.transform = "translateY(-4px)";
+        e.currentTarget.style.borderColor = "rgba(108,99,255,0.35)";
+        e.currentTarget.style.boxShadow = `0 12px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(108,99,255,0.15)`;
+      }}
+      onMouseLeave={e => {
+        e.currentTarget.style.transform = "translateY(0)";
+        e.currentTarget.style.borderColor = "var(--border)";
+        e.currentTarget.style.boxShadow = "none";
+      }}
+    >
+      <div onClick={() => onSelect(game)}>
+        <GamePoster game={game} />
+        <div style={{ padding: "14px 14px 10px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
+            <h3 style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", lineHeight: 1.3, flex: 1, marginRight: 8 }}>{game.title}</h3>
+          </div>
+          <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 8 }}>
+            {game.genre.map(g => <span key={g} className="badge badge-gray" style={{ fontSize: 10 }}>{g}</span>)}
+          </div>
+          <Stars rating={game.rating} />
+          <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 2 }}>{game.reviews.toLocaleString()} reviews</div>
+        </div>
+      </div>
+      <div style={{ padding: "0 14px 14px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div>
+          {game.discount > 0 && <div className="mrp">₹{game.mrp.toLocaleString()}</div>}
+          <div className="price-tag" style={{ fontSize: 16 }}>₹{game.price.toLocaleString()}</div>
+        </div>
+        <div style={{ display: "flex", gap: 6 }}>
+          <button onClick={() => onWishlist(game.id)} style={{
+            background: wishlisted ? "rgba(239,68,68,0.15)" : "var(--surface)",
+            border: `1px solid ${wishlisted ? "rgba(239,68,68,0.4)" : "var(--border)"}`,
+            color: wishlisted ? "var(--red)" : "var(--text2)", borderRadius: 8,
+            padding: "7px 10px", fontSize: 14, transition: "all 0.2s"
+          }}>♥</button>
+          <button onClick={() => onAdd(game)} style={{
+            background: "linear-gradient(135deg, var(--accent3), var(--accent))",
+            color: "#fff", borderRadius: 8, padding: "7px 14px", fontSize: 12, fontWeight: 600,
+            transition: "all 0.2s", whiteSpace: "nowrap"
+          }}
+            onMouseEnter={e => e.currentTarget.style.opacity = "0.85"}
+            onMouseLeave={e => e.currentTarget.style.opacity = "1"}
+          >Add to Cart</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Hero Banner ──
+function HeroBanner({ game, onAdd, onSelect, wishlisted, onWishlist }) {
+  if (!game) return null;
+  return (
+    <div style={{
+      background: `linear-gradient(135deg, ${game.color2} 0%, ${game.color1}33 60%, ${game.color2} 100%)`,
+      borderRadius: 16, padding: "48px 48px 40px", marginBottom: 32,
+      border: "1px solid var(--border)", position: "relative", overflow: "hidden",
+      minHeight: 320, display: "flex", flexDirection: "column", justifyContent: "flex-end"
+    }}>
+      <div style={{
+        position: "absolute", top: -60, right: -60, width: 400, height: 400,
+        background: `radial-gradient(circle, ${game.color1}55, transparent 70%)`,
+      }} />
+      <div style={{ position: "absolute", top: 20, right: 60, fontSize: 140, opacity: 0.15 }}>{game.icon}</div>
+      <div style={{ position: "relative", zIndex: 1 }}>
+        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+          <span className="badge badge-gold">★ Featured</span>
+          {game.genre.map(g => <span key={g} className="badge badge-purple">{g}</span>)}
+        </div>
+        <h1 style={{ fontSize: 36, fontWeight: 800, marginBottom: 10, color: "#fff", lineHeight: 1.2 }}>{game.title}</h1>
+        <p style={{ color: "rgba(255,255,255,0.7)", fontSize: 14, maxWidth: 600, lineHeight: 1.6, marginBottom: 20 }}>
+          {game.description.substring(0, 160)}...
+        </p>
+        <div style={{ display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
+          <div>
+            {game.discount > 0 && <div style={{ color: "rgba(255,255,255,0.5)", textDecoration: "line-through", fontSize: 13 }}>₹{game.mrp.toLocaleString()}</div>}
+            <div style={{ color: "#22c55e", fontSize: 28, fontWeight: 800 }}>₹{game.price.toLocaleString()}</div>
+          </div>
+          <div style={{ display: "flex", gap: 10 }}>
+            <button onClick={() => onSelect(game)} style={{
+              background: "rgba(255,255,255,0.15)", border: "1px solid rgba(255,255,255,0.25)",
+              color: "#fff", padding: "11px 24px", borderRadius: 10, fontWeight: 600, fontSize: 14,
+              backdropFilter: "blur(4px)", transition: "all 0.2s"
+            }}>View Details</button>
+            <button onClick={() => onAdd(game)} style={{
+              background: "linear-gradient(135deg, var(--accent3), var(--accent))",
+              color: "#fff", padding: "11px 28px", borderRadius: 10, fontWeight: 700, fontSize: 14,
+              transition: "all 0.2s"
+            }}>🛒 Add to Cart</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Game Detail Modal ──
+function GameModal({ game, onClose, onAdd, wishlisted, onWishlist, cart }) {
+  if (!game) return null;
+  const inCart = cart.find(c => c.id === game.id);
+  return (
+    <div style={{
+      position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.85)",
+      backdropFilter: "blur(6px)", display: "flex", alignItems: "flex-start",
+      justifyContent: "center", overflowY: "auto", padding: "24px 16px"
+    }} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div style={{
+        background: "var(--bg2)", borderRadius: 20, border: "1px solid var(--border)",
+        width: "100%", maxWidth: 860, overflow: "hidden", animation: "fadeIn 0.3s ease"
+      }}>
+        <div style={{
+          background: `linear-gradient(135deg, ${game.color2} 0%, ${game.color1}44 100%)`,
+          padding: "40px 40px 32px", position: "relative"
+        }}>
+          <button onClick={onClose} style={{
+            position: "absolute", top: 16, right: 16, background: "rgba(255,255,255,0.1)",
+            border: "1px solid rgba(255,255,255,0.15)", color: "#fff", borderRadius: 8,
+            padding: "6px 12px", fontSize: 13, cursor: "pointer"
+          }}>✕ Close</button>
+          <div style={{ display: "flex", gap: 32, alignItems: "flex-end" }}>
+            <div style={{
+              width: 160, height: 200, borderRadius: 12, flexShrink: 0,
+              background: `linear-gradient(135deg, ${game.color2}, ${game.color1}88)`,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 64, border: `1px solid ${game.color1}44`
+            }}>{game.icon}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
+                {game.genre.map(g => <span key={g} className="badge badge-purple">{g}</span>)}
+                <span className="badge badge-gray">{game.esrb}</span>
+              </div>
+              <h1 style={{ fontSize: 28, fontWeight: 800, color: "#fff", marginBottom: 8 }}>{game.title}</h1>
+              <div style={{ fontSize: 13, color: "rgba(255,255,255,0.6)", marginBottom: 12 }}>
+                By <span style={{ color: "rgba(255,255,255,0.85)", fontWeight: 600 }}>{game.developer}</span>
+                {" · "}{game.publisher}{" · "}{game.release}
+              </div>
+              <Stars rating={game.rating} />
+              <div style={{ fontSize: 12, color: "rgba(255,255,255,0.5)", marginTop: 3 }}>
+                {game.reviews.toLocaleString()} user reviews
+              </div>
+              <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
+                {game.platform.map(p => <span key={p} className="badge badge-gray">{p}</span>)}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ padding: "32px 40px", display: "grid", gridTemplateColumns: "1fr 280px", gap: 32 }}>
+          <div>
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, color: "var(--text)" }}>About this game</h3>
+            <p style={{ fontSize: 14, color: "var(--text2)", lineHeight: 1.7, marginBottom: 24 }}>{game.description}</p>
+
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, color: "var(--text)" }}>Tags</h3>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 24 }}>
+              {game.tags.map(t => <span key={t} className="badge badge-gray">{t}</span>)}
+            </div>
+
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, color: "var(--text)" }}>System Requirements</h3>
+            <div style={{ background: "var(--bg3)", borderRadius: 10, padding: 16, border: "1px solid var(--border)" }}>
+              {Object.entries(game.specs).map(([k, v]) => (
+                <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid var(--border)", fontSize: 13 }}>
+                  <span style={{ color: "var(--text3)", textTransform: "capitalize" }}>{k}</span>
+                  <span style={{ color: "var(--text2)", textAlign: "right" }}>{v}</span>
+                </div>
+              ))}
+            </div>
+
+            <h3 style={{ fontSize: 16, fontWeight: 700, marginTop: 24, marginBottom: 12, color: "var(--text)" }}>Languages</h3>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {game.languages.map(l => <span key={l} className="badge badge-gray">{l}</span>)}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ background: "var(--bg3)", borderRadius: 12, padding: 20, border: "1px solid var(--border)", position: "sticky", top: 0 }}>
+              <div style={{ marginBottom: 16 }}>
+                {game.discount > 0 && (
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                    <span className="badge badge-green">-{game.discount}% OFF</span>
+                    <span className="mrp">MRP ₹{game.mrp.toLocaleString()}</span>
+                  </div>
+                )}
+                <div className="price-tag" style={{ fontSize: 28, fontWeight: 800 }}>₹{game.price.toLocaleString()}</div>
+                {game.discount > 0 && (
+                  <div style={{ fontSize: 12, color: "var(--green)", marginTop: 4 }}>
+                    You save ₹{(game.mrp - game.price).toLocaleString()}
+                  </div>
+                )}
+              </div>
+
+              <button onClick={() => { onAdd(game); onClose(); }} style={{
+                width: "100%", background: inCart ? "var(--surface2)" : "linear-gradient(135deg, var(--accent3), var(--accent))",
+                color: "#fff", padding: "13px", borderRadius: 10, fontWeight: 700, fontSize: 15,
+                marginBottom: 8, transition: "all 0.2s"
+              }}>{inCart ? "✓ In Cart" : "🛒 Add to Cart"}</button>
+
+              <button onClick={() => onWishlist(game.id)} style={{
+                width: "100%", background: "var(--bg4)", border: "1px solid var(--border)",
+                color: wishlisted ? "var(--red)" : "var(--text2)", padding: "11px", borderRadius: 10,
+                fontWeight: 600, fontSize: 14, marginBottom: 16, transition: "all 0.2s"
+              }}>
+                {wishlisted ? "♥ In Wishlist" : "♡ Add to Wishlist"}
+              </button>
+
+              <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
+                {[
+                  ["🖥️ Platform", game.platform.join(", ")],
+                  ["👥 Players", game.players],
+                  ["💾 Size", game.size],
+                  ["🖼️ Screenshots", `${game.screenshots}+`],
+                  ["🏆 Achievements", game.achievements],
+                  ["📦 DLCs", game.dlcs || "None"],
+                ].map(([k, v]) => (
+                  <div key={k} style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: 13 }}>
+                    <span style={{ color: "var(--text3)" }}>{k}</span>
+                    <span style={{ color: "var(--text2)", fontWeight: 500 }}>{v}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Cart Sidebar ──
+function CartSidebar({ cart, onRemove, total, mrp, savings, onClose }) {
+  return (
+    <div>
+      <div style={{
+        position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)",
+        zIndex: 800, backdropFilter: "blur(3px)"
+      }} onClick={onClose} />
+      <div style={{
+        position: "fixed", top: 0, right: 0, bottom: 0, width: 400,
+        background: "var(--bg2)", zIndex: 900, borderLeft: "1px solid var(--border)",
+        display: "flex", flexDirection: "column", animation: "slideIn 0.3s ease"
+      }}>
+        <div style={{ padding: "24px 24px 16px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <h2 style={{ fontSize: 18, fontWeight: 700 }}>🛒 Cart ({cart.length})</h2>
+          <button onClick={onClose} style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text2)", borderRadius: 8, padding: "6px 12px" }}>✕</button>
+        </div>
+
+        <div style={{ flex: 1, overflowY: "auto", padding: 20 }}>
+          {cart.length === 0 ? (
+            <div style={{ textAlign: "center", paddingTop: 80, color: "var(--text3)" }}>
+              <div style={{ fontSize: 48, marginBottom: 16 }}>🛒</div>
+              <p>Your cart is empty</p>
+            </div>
+          ) : cart.map(game => (
+            <div key={game.id} style={{
+              background: "var(--bg3)", borderRadius: 10, border: "1px solid var(--border)",
+              padding: 14, marginBottom: 12, display: "flex", gap: 12, alignItems: "center"
+            }}>
+              <div style={{
+                width: 56, height: 56, borderRadius: 8, flexShrink: 0,
+                background: `linear-gradient(135deg, ${game.color2}, ${game.color1}88)`,
+                display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26
+              }}>{game.icon}</div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", marginBottom: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{game.title}</div>
+                <div className="price-tag" style={{ fontSize: 14 }}>₹{game.price.toLocaleString()}</div>
+                {game.discount > 0 && <div className="mrp" style={{ fontSize: 11 }}>₹{game.mrp.toLocaleString()}</div>}
+              </div>
+              <button onClick={() => onRemove(game.id)} style={{
+                background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)",
+                color: "var(--red)", borderRadius: 8, padding: "5px 9px", fontSize: 13, flexShrink: 0
+              }}>✕</button>
+            </div>
+          ))}
+        </div>
+
+        {cart.length > 0 && (
+          <div style={{ padding: "16px 20px 24px", borderTop: "1px solid var(--border)" }}>
+            {savings > 0 && (
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 8 }}>
+                <span style={{ color: "var(--text3)" }}>You Save</span>
+                <span style={{ color: "var(--green)", fontWeight: 600 }}>-₹{savings.toLocaleString()}</span>
+              </div>
+            )}
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 18, fontWeight: 700, marginBottom: 16 }}>
+              <span>Total</span>
+              <span className="price-tag">₹{total.toLocaleString()}</span>
+            </div>
+            <button style={{
+              width: "100%", background: "linear-gradient(135deg, var(--accent3), var(--accent))",
+              color: "#fff", padding: "14px", borderRadius: 12, fontWeight: 700, fontSize: 15
+            }}>Checkout Now</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Navigation ──
+function Navbar({ cartCount, wishlistCount, onCartOpen, page, setPage, search, setSearch }) {
+  return (
+    <nav style={{
+      position: "sticky", top: 0, zIndex: 700,
+      background: "rgba(10,11,15,0.92)", backdropFilter: "blur(12px)",
+      borderBottom: "1px solid var(--border)", padding: "0 32px",
+      display: "flex", alignItems: "center", gap: 20, height: 64
+    }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginRight: 12 }}>
+        <div style={{
+          width: 34, height: 34, borderRadius: 9,
+          background: "linear-gradient(135deg, var(--accent3), var(--accent))",
+          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18
+        }}>⚡</div>
+        <span style={{ fontSize: 20, fontWeight: 800, background: "linear-gradient(90deg, #fff, var(--accent2))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>NEXUS</span>
+      </div>
+
+      {["store", "library", "wishlist"].map(p => (
+        <button key={p} onClick={() => setPage(p)} style={{
+          background: "none", color: page === p ? "var(--accent2)" : "var(--text2)",
+          fontSize: 14, fontWeight: page === p ? 600 : 400, padding: "4px 0",
+          borderBottom: page === p ? "2px solid var(--accent)" : "2px solid transparent",
+          transition: "all 0.2s", textTransform: "capitalize"
+        }}>{p === "wishlist" ? `Wishlist (${wishlistCount})` : p.charAt(0).toUpperCase() + p.slice(1)}</button>
+      ))}
+
+      <div style={{ flex: 1, display: "flex", alignItems: "center", background: "var(--bg3)", border: "1px solid var(--border)", borderRadius: 10, padding: "0 14px", gap: 8 }}>
+        <span style={{ color: "var(--text3)", fontSize: 15 }}>🔍</span>
+        <input
+          value={search}
+          onChange={e => { setSearch(e.target.value); setPage("store"); }}
+          placeholder="Search games, genres, tags..."
+          style={{ flex: 1, background: "none", border: "none", color: "var(--text)", fontSize: 14, padding: "9px 0" }}
+        />
+      </div>
+
+      <button onClick={onCartOpen} style={{
+        background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text)",
+        borderRadius: 10, padding: "8px 16px", fontSize: 13, fontWeight: 600,
+        display: "flex", alignItems: "center", gap: 8, position: "relative"
+      }}>
+        <span>🛒</span> Cart
+        {cartCount > 0 && (
+          <span style={{
+            background: "var(--accent)", color: "#fff", borderRadius: "50%",
+            width: 18, height: 18, fontSize: 11, fontWeight: 700,
+            display: "flex", alignItems: "center", justifyContent: "center"
+          }}>{cartCount}</span>
+        )}
+      </button>
+
+      <div style={{
+        width: 36, height: 36, borderRadius: "50%",
+        background: "linear-gradient(135deg, var(--accent3), var(--accent))",
+        display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 700
+      }}>A</div>
+    </nav>
+  );
+}
+
+// ── Store Page ──
+function StorePage({ games, onAdd, onSelect, wishlist, onWishlist, genre, setGenre, platform, setPlatform, sort, setSort, banner, bannerIdx, setBannerIdx, onAddBanner, cart }) {
+  return (
+    <div style={{ maxWidth: 1340, margin: "0 auto", padding: "28px 24px" }}>
+      <HeroBanner
+        game={banner}
+        onAdd={onAddBanner}
+        onSelect={onSelect}
+        wishlisted={wishlist.includes(banner?.id)}
+        onWishlist={onWishlist}
+      />
+
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+        {BANNERS.map((g, i) => (
+          <button key={g.id} onClick={() => setBannerIdx(i)} style={{
+            width: 32, height: 4, borderRadius: 2,
+            background: bannerIdx === i ? "var(--accent)" : "var(--border)",
+            border: "none", cursor: "pointer"
+          }} />
+        ))}
+      </div>
+
+      <div style={{ display: "flex", gap: 12, marginBottom: 24, flexWrap: "wrap", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {GENRES.map(g => (
+            <button key={g} onClick={() => setGenre(g)} style={{
+              background: genre === g ? "linear-gradient(135deg, var(--accent3), var(--accent))" : "var(--bg3)",
+              border: `1px solid ${genre === g ? "var(--accent)" : "var(--border)"}`,
+              color: genre === g ? "#fff" : "var(--text2)", borderRadius: 20,
+              padding: "5px 14px", fontSize: 12, fontWeight: 500, transition: "all 0.2s"
+            }}>{g}</button>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
+          <select value={platform} onChange={e => setPlatform(e.target.value)} style={{
+            background: "var(--bg3)", border: "1px solid var(--border)", color: "var(--text2)",
+            borderRadius: 8, padding: "6px 12px", fontSize: 13
+          }}>
+            {PLATFORMS.map(p => <option key={p}>{p}</option>)}
+          </select>
+          <select value={sort} onChange={e => setSort(e.target.value)} style={{
+            background: "var(--bg3)", border: "1px solid var(--border)", color: "var(--text2)",
+            borderRadius: 8, padding: "6px 12px", fontSize: 13
+          }}>
+            {SORT_OPTIONS.map(s => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--text2)" }}>{games.length} games found</h2>
+      </div>
+
+      {games.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "80px 0", color: "var(--text3)" }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>🎮</div>
+          <p style={{ fontSize: 16 }}>No games found matching your search.</p>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 18 }}>
+          {games.map(game => (
+            <GameCard key={game.id} game={game} onAdd={onAdd} onSelect={onSelect}
+              wishlisted={wishlist.includes(game.id)} onWishlist={onWishlist} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Wishlist Page ──
+function WishlistPage({ games, wishlist, onAdd, onSelect, onWishlist, cart }) {
+  const wishlistGames = games.filter(g => wishlist.includes(g.id));
+  return (
+    <div style={{ maxWidth: 1340, margin: "0 auto", padding: "28px 24px" }}>
+      <h1 style={{ fontSize: 24, fontWeight: 800, marginBottom: 24 }}>❤️ My Wishlist</h1>
+      {wishlistGames.length === 0 ? (
+        <div style={{ textAlign: "center", padding: "80px 0", color: "var(--text3)" }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>❤️</div>
+          <p>Your wishlist is empty. Explore the store and save your favorites!</p>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 18 }}>
+          {wishlistGames.map(game => (
+            <GameCard key={game.id} game={game} onAdd={onAdd} onSelect={onSelect}
+              wishlisted={true} onWishlist={onWishlist} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Library Page ──
+function LibraryPage({ cart }) {
+  const installed = [GAMES_DB[0], GAMES_DB[4]];
+  return (
+    <div style={{ maxWidth: 1340, margin: "0 auto", padding: "28px 24px" }}>
+      <h1 style={{ fontSize: 24, fontWeight: 800, marginBottom: 8 }}>🎮 My Library</h1>
+      <p style={{ color: "var(--text3)", marginBottom: 24 }}>Your purchased and installed games</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
+        {installed.map(game => (
+          <div key={game.id} style={{
+            background: "var(--bg3)", borderRadius: 12, border: "1px solid var(--border)",
+            overflow: "hidden", display: "flex", gap: 16, padding: 16, alignItems: "center"
+          }}>
+            <div style={{
+              width: 72, height: 72, borderRadius: 10, flexShrink: 0,
+              background: `linear-gradient(135deg, ${game.color2}, ${game.color1}88)`,
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34
+            }}>{game.icon}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, color: "var(--text)" }}>{game.title}</div>
+              <div style={{ fontSize: 12, color: "var(--text3)", marginBottom: 8 }}>{game.size} · {game.developer}</div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <span className="badge badge-green" style={{ fontSize: 10 }}>✓ Installed</span>
+                <Stars rating={game.rating} />
+              </div>
+            </div>
+            <button style={{
+              background: "linear-gradient(135deg, var(--accent3), var(--accent))",
+              color: "#fff", borderRadius: 8, padding: "8px 16px", fontSize: 12, fontWeight: 600, flexShrink: 0
+            }}>▶ Play</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Stats Bar ──
+function StatsBar() {
+  const stats = [
+    { label: "Games Available", value: "12+", icon: "🎮" },
+    { label: "Active Players", value: "2.4M+", icon: "👥" },
+    { label: "Average Rating", value: "4.6★", icon: "⭐" },
+    { label: "Total Savings", value: "Up to 50%", icon: "💰" },
+  ];
+  return (
+    <div style={{
+      background: "var(--bg3)", borderBottom: "1px solid var(--border)",
+      padding: "10px 32px", display: "flex", gap: 32, justifyContent: "center", flexWrap: "wrap"
+    }}>
+      {stats.map(s => (
+        <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+          <span>{s.icon}</span>
+          <span style={{ color: "var(--text2)" }}>{s.label}:</span>
+          <span style={{ color: "var(--accent2)", fontWeight: 600 }}>{s.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Root App ──
+function App() {
+  const store = useGameStore();
+  const { cart, wishlist, search, setSearch, genre, setGenre, platform, setPlatform, sort, setSort,
+    page, setPage, selectedGame, setSelectedGame, cartOpen, setCartOpen, notif,
+    addToCart, removeFromCart, toggleWishlist, cartTotal, cartMRP, cartSavings,
+    filteredGames, bannerIdx, setBannerIdx } = store;
+
+  const currentBanner = BANNERS[bannerIdx];
+
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <Navbar
+        cartCount={cart.length} wishlistCount={wishlist.length}
+        onCartOpen={() => setCartOpen(true)} page={page} setPage={setPage}
+        search={search} setSearch={setSearch}
+      />
+      <StatsBar />
+
+      <main style={{ flex: 1 }}>
+        {page === "store" && (
+          <StorePage
+            games={filteredGames} onAdd={addToCart} onSelect={setSelectedGame}
+            wishlist={wishlist} onWishlist={toggleWishlist}
+            genre={genre} setGenre={setGenre} platform={platform} setPlatform={setPlatform}
+            sort={sort} setSort={setSort} banner={currentBanner} bannerIdx={bannerIdx}
+            setBannerIdx={setBannerIdx} onAddBanner={addToCart} cart={cart}
+          />
+        )}
+        {page === "wishlist" && (
+          <WishlistPage games={GAMES_DB} wishlist={wishlist} onAdd={addToCart}
+            onSelect={setSelectedGame} onWishlist={toggleWishlist} cart={cart} />
+        )}
+        {page === "library" && <LibraryPage cart={cart} />}
+      </main>
+
+      <footer style={{
+        background: "var(--bg2)", borderTop: "1px solid var(--border)",
+        padding: "24px 32px", textAlign: "center", color: "var(--text3)", fontSize: 13
+      }}>
+        <div style={{ display: "flex", justifyContent: "center", gap: 24, marginBottom: 10, flexWrap: "wrap" }}>
+          {["About", "Careers", "Developers", "Support", "Privacy Policy", "Terms"].map(l => (
+            <a key={l} href="#" style={{ color: "var(--text3)", transition: "color 0.2s" }}
+              onMouseEnter={e => e.target.style.color = "var(--accent2)"}
+              onMouseLeave={e => e.target.style.color = "var(--text3)"}>{l}</a>
+          ))}
+        </div>
+        <p>© 2024 NEXUS Game Store. All rights reserved. All prices in INR.</p>
+      </footer>
+
+      {cartOpen && (
+        <CartSidebar cart={cart} onRemove={removeFromCart}
+          total={cartTotal} mrp={cartMRP} savings={cartSavings}
+          onClose={() => setCartOpen(false)} />
+      )}
+
+      {selectedGame && (
+        <GameModal game={selectedGame} onClose={() => setSelectedGame(null)}
+          onAdd={addToCart} wishlisted={wishlist.includes(selectedGame.id)}
+          onWishlist={toggleWishlist} cart={cart} />
+      )}
+
+      {notif && (
+        <div className="notification">
+          <span style={{ color: "var(--green)" }}>✓</span>
+          {notif.msg}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
